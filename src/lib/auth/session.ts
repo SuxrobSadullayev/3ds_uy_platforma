@@ -14,7 +14,8 @@ export type SessionUser = Omit<User, 'passwordHash' | 'totpSecretEnc'>
 
 export async function clientInfo(): Promise<{ ip: string | null; userAgent: string | null }> {
   const h = await headers()
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || null
+  // X-Real-IP is set by our reverse proxy (deploy/Caddyfile) from the TCP peer and cannot be spoofed by clients.
+  const ip = h.get('x-real-ip') || h.get('x-forwarded-for')?.split(',')[0]?.trim() || null
   return { ip, userAgent: h.get('user-agent')?.slice(0, 500) ?? null }
 }
 
