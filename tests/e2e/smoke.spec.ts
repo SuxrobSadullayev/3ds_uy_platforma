@@ -53,6 +53,6 @@ test.describe('auth & RBAC', () => {
     await page.locator('#email').fill('nobody@test.3dmulk.uz')
     await page.locator('#password').fill('WrongPass12345')
     await page.getByRole('button', { name: 'Kirish' }).click()
-    await expect(page.getByRole('alert')).toContainText("noto'g'ri")
+    await expect(page.getByRole('alert').filter({ hasText: "noto'g'ri" })).toBeVisible()
   })
 })
