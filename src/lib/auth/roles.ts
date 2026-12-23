@@ -13,8 +13,16 @@ export const ROLE_HOME: Record<Role, string> = {
   state_operator: '/davlat-operator',
 }
 
-/** Only allow same-site relative redirects (prevents open redirect). */
+/** Only allow same-origin relative redirects (prevents open redirect, incl. `/\t/evil.com` tricks). */
 export function safeNext(next: string | undefined | null): string | null {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return null
-  return next
+  if (typeof next !== 'string' || !next.startsWith('/') || /[\u0000-\u001f\u007f\\]/.test(next)) return null
+  try {
+    const base = 'http://internal.invalid'
+    const url = new URL(next, base)
+    if (url.origin !== base) return null
+    const path = url.pathname + url.search + url.hash
+    return path.startsWith('//') ? null : path
+  } catch {
+    return null
+  }
 }
