@@ -1,0 +1,26 @@
+const messages = {
+  loginTitle: 'Tizimga kirish',
+  loginSubtitle: 'Kabinetingizga kirish uchun maʼlumotlaringizni kiriting',
+  registerTitle: "Ro'yxatdan o'tish",
+  registerSubtitle: "Bir necha daqiqada hisob yarating",
+  totpTitle: 'Ikki bosqichli tasdiqlash',
+  totpSubtitle: 'Authenticator ilovasidagi 6 xonali kodni kiriting',
+  totpCode: 'Tasdiqlash kodi',
+  email: 'Email',
+  phone: 'Telefon raqam',
+  password: 'Parol',
+  passwordHint: "Kamida 10 ta belgi, harf va raqam bo'lsin",
+  fullName: 'Ism-familiya',
+  role: 'Kim sifatida',
+  orgHint: "Tashkilot kabineti administrator tasdiqlagandan keyin faollashadi",
+  organizationName: 'Tashkilot nomi',
+  organizationTin: 'STIR (INN)',
+  referralCode: 'Taklif kodi (ixtiyoriy)',
+  acceptTermsSuffix: 'bilan tanishdim va roziman',
+  loginSubmit: 'Kirish',
+  registerSubmit: "Ro'yxatdan o'tish",
+  noAccount: "Hisobingiz yo'qmi?",
+  haveAccount: 'Hisobingiz bormi?',
+}
+
+export default messages
