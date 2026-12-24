@@ -29,6 +29,14 @@
 
 Production'da test to'lov shlyuzi o'chiq turadi. Uni yoqish uchun `ENABLE_TEST_PAYMENTS=true` kerak, lekin **production'da yoqmang**.
 
+### S3 bucket sozlamalari (`STORAGE_DRIVER=s3`)
+
+Brauzer katta fayllarni (3D model, video) to'g'ridan-to'g'ri S3 ga presigned PUT bilan yuklaydi:
+
+- **CORS**: `AllowedOrigins: [APP_URL]`, `AllowedMethods: [PUT, GET, HEAD]`, `AllowedHeaders: [Content-Type, Content-Length]`.
+- **Lifecycle**: yuklangan, lekin tasdiqlanmagan fayllarni tozalash uchun `media/` prefiksida eski versiyalar va tugallanmagan multipart yuklashlarni 1 kunda o'chirish qoidasini qo'ying.
+- `.gltf` fayllar o'z ichiga hamma narsani olgan (embedded) bo'lishi kerak. `.obj` va `.dwg` hozircha qabul qilinmaydi, avval `.glb` ga konvertatsiya qiling.
+
 ## 3. Ishga tushirish
 
 ```bash

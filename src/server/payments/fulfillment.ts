@@ -3,17 +3,31 @@ import { and, eq, sql } from 'drizzle-orm'
 import { schema, type Tx } from '@/lib/db'
 import type { Payment } from '@/lib/services/payments'
 import { notify } from '@/lib/services/notify'
+import { flagRefundForAdmin, onDealEscrowFunded } from '@/server/deals/service'
 
 
 /** Business effect of a confirmed payment. Runs inside the payment's transaction. */
 export async function fulfillPayment(tx: Tx, p: Payment): Promise<void> {
   switch (p.purpose) {
     case 'auction_deposit': {
+      // A checkout completed after the auction closed must not grant bidding rights; it is refunded by admin instead.
+      const [auction] = await tx
+        .select({ status: schema.auctions.status })
+        .from(schema.auctions)
+        .where(eq(schema.auctions.id, p.referenceId))
+        .limit(1)
+      const open = auction?.status === 'scheduled' || auction?.status === 'live'
       await tx
         .update(schema.auctionParticipants)
-        .set({ depositStatus: 'paid' })
+        .set({ depositStatus: open ? 'paid' : 'refunded' })
         .where(and(eq(schema.auctionParticipants.auctionId, p.referenceId), eq(schema.auctionParticipants.userId, p.userId)))
-      await notify([p.userId], { kind: 'auction', title: "Garov puli qabul qilindi", body: "Endi auktsionda taklif bera olasiz.", link: `/auktsion/${p.referenceId}` }, tx)
+      await notify(
+        [p.userId],
+        open
+          ? { kind: 'auction', title: 'Garov puli qabul qilindi', body: 'Endi auktsionda taklif bera olasiz.', link: `/auktsion/${p.referenceId}` }
+          : { kind: 'auction', title: 'Auktsion yakunlangan', body: "To'lov auktsion yopilgandan keyin keldi. Garov puli qaytariladi.", link: `/auktsion/${p.referenceId}` },
+        tx,
+      )
       return
     }
     case 'r2o_installment': {
@@ -24,13 +38,17 @@ export async function fulfillPayment(tx: Tx, p: Payment): Promise<void> {
       return
     }
     case 'deal_escrow': {
-      await tx
+      const [deal] = await tx
         .update(schema.deals)
         .set({ status: 'escrow_funded' })
         .where(and(eq(schema.deals.id, p.referenceId), eq(schema.deals.status, 'initiated')))
-      const [deal] = await tx.select().from(schema.deals).where(eq(schema.deals.id, p.referenceId)).limit(1)
+        .returning()
       if (deal) {
         await notify([deal.sellerId], { kind: 'deal', title: "Escrow to'ldirildi", body: "Xaridor mablag'ni escrow hisobiga o'tkazdi. Shartnomani imzolang.", link: `/bitimlar/${deal.id}` }, tx)
+        await onDealEscrowFunded(tx, deal, p)
+      } else {
+        // Deal no longer awaits escrow (double payment or cancelled meanwhile): keep the money traceable and refund manually.
+        await flagRefundForAdmin(tx, p, "bitim escrow kutmayotgan paytda to'lov keldi", null)
       }
       return
     }

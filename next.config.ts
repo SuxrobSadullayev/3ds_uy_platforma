@@ -11,7 +11,8 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' blob: https:",
+  // E-IMZO desktop agent listens on a local websocket
+  "connect-src 'self' blob: https: wss://127.0.0.1:64443",
   "frame-src 'self' https://my.matterport.com https://*.cloudpano.com https://yandex.uz https://yandex.ru https://www.google.com",
   "worker-src 'self' blob:",
   "object-src 'none'",

@@ -29,6 +29,7 @@ const schema = z.object({
   CLICK_MERCHANT_ID: optional,
   CLICK_SECRET_KEY: optional,
   EIMZO_SERVER_URL: optional,
+  EIMZO_API_KEY: optional,
 })
 
 export type Env = z.infer<typeof schema>

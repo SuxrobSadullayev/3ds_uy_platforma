@@ -89,6 +89,11 @@ export async function markPaymentPaid(paymentId: string, providerTxId: string | 
   return tx ? run(tx) : getDb().transaction(run)
 }
 
+/** failed: only from pending; refunded: only from paid. Other states are left untouched. */
 export async function markPaymentFailed(paymentId: string, status: 'failed' | 'refunded', tx?: Tx): Promise<void> {
-  await (tx ?? getDb()).update(schema.payments).set({ status }).where(eq(schema.payments.id, paymentId))
+  const from = status === 'failed' ? 'pending' : 'paid'
+  await (tx ?? getDb())
+    .update(schema.payments)
+    .set({ status })
+    .where(and(eq(schema.payments.id, paymentId), eq(schema.payments.status, from)))
 }

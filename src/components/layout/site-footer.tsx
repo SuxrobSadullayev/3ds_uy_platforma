@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { CONTACT } from '@/components/static/contact-info'
+import { formatPhone } from '@/lib/format'
 import { getT } from '@/lib/i18n/server'
 
 export async function SiteFooter() {
@@ -29,8 +31,8 @@ export async function SiteFooter() {
         </nav>
         <div className="text-sm">
           <p className="font-medium">{t.common.footer.callCenter}</p>
-          <a className="mt-1 block text-muted hover:text-fg" href="tel:+998712000000">+998 71 200 00 00</a>
-          <a className="block text-muted hover:text-fg" href="mailto:info@3dmulk.uz">info@3dmulk.uz</a>
+          <a className="mt-1 block text-muted hover:text-fg" href={`tel:${CONTACT.phone}`}>{formatPhone(CONTACT.phone)}</a>
+          <a className="block text-muted hover:text-fg" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
           <p className="mt-1 text-muted">{t.common.footer.workingHours}</p>
         </div>
       </div>

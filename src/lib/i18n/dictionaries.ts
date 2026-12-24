@@ -17,6 +17,7 @@ import uz_avm from "./messages/uz/avm"
 import uz_ai from "./messages/uz/ai"
 import uz_profile from "./messages/uz/profile"
 import uz_legal from "./messages/uz/legal"
+import uz_deals from "./messages/uz/deals"
 import ru_common from "./messages/ru/common"
 import ru_auth from "./messages/ru/auth"
 import ru_home from "./messages/ru/home"
@@ -35,6 +36,7 @@ import ru_avm from "./messages/ru/avm"
 import ru_ai from "./messages/ru/ai"
 import ru_profile from "./messages/ru/profile"
 import ru_legal from "./messages/ru/legal"
+import ru_deals from "./messages/ru/deals"
 import en_common from "./messages/en/common"
 import en_auth from "./messages/en/auth"
 import en_home from "./messages/en/home"
@@ -53,10 +55,11 @@ import en_avm from "./messages/en/avm"
 import en_ai from "./messages/en/ai"
 import en_profile from "./messages/en/profile"
 import en_legal from "./messages/en/legal"
+import en_deals from "./messages/en/deals"
 
-const uz = { common: uz_common, auth: uz_auth, home: uz_home, catalog: uz_catalog, property: uz_property, company: uz_company, buyer: uz_buyer, investor: uz_investor, realtor: uz_realtor, bank: uz_bank, auction: uz_auction, operator: uz_operator, r2o: uz_r2o, admin: uz_admin, avm: uz_avm, ai: uz_ai, profile: uz_profile, legal: uz_legal, }
-const ru = { common: ru_common, auth: ru_auth, home: ru_home, catalog: ru_catalog, property: ru_property, company: ru_company, buyer: ru_buyer, investor: ru_investor, realtor: ru_realtor, bank: ru_bank, auction: ru_auction, operator: ru_operator, r2o: ru_r2o, admin: ru_admin, avm: ru_avm, ai: ru_ai, profile: ru_profile, legal: ru_legal, }
-const en = { common: en_common, auth: en_auth, home: en_home, catalog: en_catalog, property: en_property, company: en_company, buyer: en_buyer, investor: en_investor, realtor: en_realtor, bank: en_bank, auction: en_auction, operator: en_operator, r2o: en_r2o, admin: en_admin, avm: en_avm, ai: en_ai, profile: en_profile, legal: en_legal, }
+const uz = { common: uz_common, auth: uz_auth, home: uz_home, catalog: uz_catalog, property: uz_property, company: uz_company, buyer: uz_buyer, investor: uz_investor, realtor: uz_realtor, bank: uz_bank, auction: uz_auction, operator: uz_operator, r2o: uz_r2o, admin: uz_admin, avm: uz_avm, ai: uz_ai, profile: uz_profile, legal: uz_legal, deals: uz_deals, }
+const ru = { common: ru_common, auth: ru_auth, home: ru_home, catalog: ru_catalog, property: ru_property, company: ru_company, buyer: ru_buyer, investor: ru_investor, realtor: ru_realtor, bank: ru_bank, auction: ru_auction, operator: ru_operator, r2o: ru_r2o, admin: ru_admin, avm: ru_avm, ai: ru_ai, profile: ru_profile, legal: ru_legal, deals: ru_deals, }
+const en = { common: en_common, auth: en_auth, home: en_home, catalog: en_catalog, property: en_property, company: en_company, buyer: en_buyer, investor: en_investor, realtor: en_realtor, bank: en_bank, auction: en_auction, operator: en_operator, r2o: en_r2o, admin: en_admin, avm: en_avm, ai: en_ai, profile: en_profile, legal: en_legal, deals: en_deals, }
 
 export type Dictionary = typeof uz
 export const dictionaries: Record<"uz" | "ru" | "en", Dictionary> = { uz, ru, en }

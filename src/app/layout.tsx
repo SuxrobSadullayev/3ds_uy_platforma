@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { THEME_SCRIPT } from '@/components/layout/theme-toggle'
+import { AssistantWidget } from '@/components/ai/assistant-widget'
+import { ServiceWorkerRegister } from '@/components/pwa/sw-register'
 import { I18nProvider } from '@/lib/i18n/client'
 import { getLocale } from '@/lib/i18n/server'
 import './globals.css'
@@ -43,6 +45,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {children}
           </main>
           <SiteFooter />
+          <AssistantWidget />
+          <ServiceWorkerRegister />
         </I18nProvider>
       </body>
     </html>
