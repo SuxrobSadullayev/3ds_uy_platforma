@@ -1,3 +1,4 @@
+import { outer } from '@/lib/db/sql'
 import 'server-only'
 import { and, asc, desc, eq, gt, gte, inArray, lt, lte, ne, notInArray, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '@/lib/db'
@@ -215,7 +216,7 @@ export async function listManagedAuctions(user: SessionUser, status?: AuctionSta
       bidCount: auctions.bidCount,
       startsAt: auctions.startsAt,
       endsAt: auctions.endsAt,
-      participants: sql<number>`(select count(*)::int from ${auctionParticipants} where ${auctionParticipants.auctionId} = ${auctions.id})`,
+      participants: sql<number>`(select count(*)::int from ${auctionParticipants} where ${auctionParticipants.auctionId} = ${outer(auctions.id)})`,
     })
     .from(auctions)
     .where(and(managedBy(user), status ? eq(auctions.status, status) : undefined))
@@ -349,7 +350,7 @@ export async function listReportRows(user: SessionUser, from: Date, to: Date) {
       startingPrice: auctions.startingPrice,
       finalPrice: auctions.currentPrice,
       bidCount: auctions.bidCount,
-      participants: sql<number>`(select count(*)::int from ${auctionParticipants} where ${auctionParticipants.auctionId} = ${auctions.id} and ${auctionParticipants.depositStatus} <> 'pending')`,
+      participants: sql<number>`(select count(*)::int from ${auctionParticipants} where ${auctionParticipants.auctionId} = ${outer(auctions.id)} and ${auctionParticipants.depositStatus} <> 'pending')`,
       startsAt: auctions.startsAt,
       endsAt: auctions.endsAt,
       winnerId: auctions.winnerId,

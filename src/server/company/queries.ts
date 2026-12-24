@@ -1,3 +1,4 @@
+import { outer } from '@/lib/db/sql'
 import 'server-only'
 import { and, asc, count, desc, eq, gte, inArray, lt, sql, sum } from 'drizzle-orm'
 import { getDb, schema } from '@/lib/db'
@@ -9,7 +10,7 @@ type Status = (typeof schema.propertyStatus.enumValues)[number]
 /** First image of a listing (lowest sortOrder), as a correlated subquery. */
 const coverKey = sql<string | null>`(
   select ${schema.propertyMedia.storageKey} from ${schema.propertyMedia}
-  where ${schema.propertyMedia.propertyId} = ${P.id} and ${schema.propertyMedia.kind} = 'image'
+  where ${schema.propertyMedia.propertyId} = ${outer(P.id)} and ${schema.propertyMedia.kind} = 'image'
   order by ${schema.propertyMedia.sortOrder} asc, ${schema.propertyMedia.createdAt} asc limit 1
 )`
 

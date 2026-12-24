@@ -1,5 +1,6 @@
+import { outer } from '@/lib/db/sql'
 import 'server-only'
-import { and, asc, count, desc, eq, getTableName, gt, inArray, notInArray, sql, type Column } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, inArray, notInArray, sql, type Column } from 'drizzle-orm'
 import { unstable_cache } from 'next/cache'
 import { effectivePrice, pricePerM2 } from '@/lib/catalog/pricing'
 import type { CatalogItem } from '@/lib/catalog/types'
@@ -28,8 +29,6 @@ export type HomeData = { stats: HomeStats; categories: HomeCategory[]; featured:
 const FEATURED_LIMIT = 6
 const AUCTION_LIMIT = 3
 
-/** "table"."column" — drizzle renders columns of a single-table select unqualified, which is ambiguous inside correlated subqueries. */
-const outer = (col: Column) => sql`${sql.identifier(getTableName(col.table))}.${sql.identifier(col.name)}`
 
 const coverKey = (propertyId: Column) =>
   sql<string | null>`(select ${m.storageKey} from ${m} where ${m.propertyId} = ${outer(propertyId)} and ${m.kind} = 'image' order by ${m.sortOrder} limit 1)`

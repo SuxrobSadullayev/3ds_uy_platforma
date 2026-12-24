@@ -2,6 +2,7 @@ import 'server-only'
 import { and, eq } from 'drizzle-orm'
 import { getDb, schema, type Tx } from '@/lib/db'
 import { env } from '@/lib/env'
+import { getSettings } from '@/lib/services/settings'
 import { fulfillPayment } from '@/server/payments/fulfillment'
 
 export type Purpose = (typeof schema.paymentPurpose.enumValues)[number]
@@ -32,6 +33,10 @@ export async function createPayment(input: {
   returnPath: string
 }): Promise<{ payment: Payment; checkoutUrl: string }> {
   if (!availableProviders().includes(input.provider)) throw new Error(`Payment provider ${input.provider} is not configured`)
+  // The admin can switch real providers off in settings; the test gateway is governed by testPaymentsEnabled().
+  if (input.provider !== 'manual' && !(await getSettings()).paymentProviders.includes(input.provider)) {
+    throw new Error(`Payment provider ${input.provider} is disabled by the administrator`)
+  }
   if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error('Invalid payment amount')
   const [payment] = await getDb()
     .insert(schema.payments)

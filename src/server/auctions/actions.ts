@@ -1,5 +1,6 @@
 'use server'
 
+import { enabledProviders } from '@/server/payments/providers'
 import { and, asc, desc, eq } from 'drizzle-orm'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
@@ -10,7 +11,7 @@ import type { SessionUser } from '@/lib/auth/session'
 import { getDb, schema } from '@/lib/db'
 import { formatMoney } from '@/lib/format'
 import { rateLimit } from '@/lib/rate-limit'
-import { availableProviders, createPayment } from '@/lib/services/payments'
+import { createPayment } from '@/lib/services/payments'
 import { moneyInput, uuid } from '@/lib/validation/common'
 import { checkBid, minNextBid, type BidRejection } from '@/lib/auction/rules'
 import { emitAuctionEvent } from './events'
@@ -119,7 +120,7 @@ export const registerForAuction = formAction(
   async ({ auctionId, provider }): Promise<never> => {
     const user = await requireBidder()
     if (!(await rateLimit(`auction-register:${user.id}`, 5, 60))) throw new UserError("Juda ko'p urinish. Bir daqiqadan so'ng qayta urinib ko'ring")
-    if (!availableProviders().includes(provider)) throw new UserError("Tanlangan to'lov usuli mavjud emas")
+    if (!(await enabledProviders()).includes(provider)) throw new UserError("Tanlangan to'lov usuli mavjud emas")
     const a = await getAuction(auctionId)
     if (!a || (a.status !== 'scheduled' && a.status !== 'live')) throw new UserError("Bu auktsionga ro'yxatdan o'tib bo'lmaydi")
     if (a.createdById === user.id) throw new UserError("Auktsion tashkilotchisi ishtirok eta olmaydi")
@@ -139,6 +140,18 @@ export const registerForAuction = formAction(
         await audit({ actorId: user.id, action: 'auction.register', entityType: 'auction', entityId: a.id, metadata: { alias } }, tx)
         await emitAuctionEvent(tx, a.id, { t: 'participants' })
       }
+      // Void earlier unfinished checkouts so only one deposit payment can complete (gateways reject voided ones).
+      await tx
+        .update(schema.payments)
+        .set({ status: 'failed' })
+        .where(
+          and(
+            eq(schema.payments.purpose, 'auction_deposit'),
+            eq(schema.payments.referenceId, a.id),
+            eq(schema.payments.userId, user.id),
+            eq(schema.payments.status, 'pending'),
+          ),
+        )
     })
 
     const { checkoutUrl } = await createPayment({

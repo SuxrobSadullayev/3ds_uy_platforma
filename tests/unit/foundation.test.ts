@@ -94,3 +94,12 @@ describe('uploads', () => {
     expect(sniffMatches('application/pdf', new TextEncoder().encode('<html>'))).toBe(false)
   })
 })
+
+describe('outer() for correlated subqueries', () => {
+  it('always renders a table-qualified column', async () => {
+    const { PgDialect } = await import('drizzle-orm/pg-core')
+    const { organizations } = await import('@/lib/db/schema')
+    const { outer } = await import('@/lib/db/sql')
+    expect(new PgDialect().sqlToQuery(outer(organizations.id)).sql).toBe('"organizations"."id"')
+  })
+})

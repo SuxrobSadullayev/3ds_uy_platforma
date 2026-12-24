@@ -1,3 +1,4 @@
+import { enabledProviders } from '@/server/payments/providers'
 import { ArrowLeft, FileText } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -13,7 +14,6 @@ import { fmt, formatDate, formatDateTime, formatMoney, formatPhone } from '@/lib
 import { SIGNABLE_KINDS } from '@/lib/documents/templates'
 import { getLocale, getT } from '@/lib/i18n/server'
 import { buildR2oSchedule, buyoutAfter, equityPerPayment } from '@/lib/r2o/schedule'
-import { availableProviders } from '@/lib/services/payments'
 import { uuid } from '@/lib/validation/common'
 import { cancelAgreement, completePurchase, requestBuyout } from '@/server/r2o/actions'
 import { agreementDetail } from '@/server/r2o/queries'
@@ -132,7 +132,7 @@ export default async function R2oAgreementPage({ params }: { params: Promise<{ i
             <Card>
               <CardHeader title={d.payTitle} description={next ? fmt(d.payDue, { seq: next.seq, date: formatDate(next.dueDate, locale) }) : d.allPaid} />
               <CardBody className="flex flex-col gap-4">
-                {next ? <R2oPayForm agreementId={a.id} providers={availableProviders()} amountLabel={formatMoney(next.amount, locale)} /> : null}
+                {next ? <R2oPayForm agreementId={a.id} providers={await enabledProviders()} amountLabel={formatMoney(next.amount, locale)} /> : null}
                 <div className="rounded-lg bg-surface-2 p-4">
                   <h3 className="font-semibold">{d.buyoutTitle}</h3>
                   <p className="mt-1 text-sm">{fmt(termDone ? d.buyoutReady : d.buyoutEarly, { amount: formatMoney(remaining, locale) })}</p>

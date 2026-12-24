@@ -1,5 +1,6 @@
 'use server'
 
+import { enabledProviders } from '@/server/payments/providers'
 import { and, eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -11,7 +12,7 @@ import { floorWithinBuilding, valuationFields } from '@/lib/avm/validation'
 import { getDb, schema } from '@/lib/db'
 import { holdingDetails } from '@/lib/db/schema-investor'
 import { notify } from '@/lib/services/notify'
-import { availableProviders, createPayment } from '@/lib/services/payments'
+import { createPayment } from '@/lib/services/payments'
 import { rateLimit } from '@/lib/rate-limit'
 import { intInput, moneyInput, numInput, region, uuid } from '@/lib/validation/common'
 import { currentWatchValue } from './queries'
@@ -235,7 +236,7 @@ const buySchema = z.object({
 /** Creates a payment for N shares; shares are granted by payment fulfillment, which re-checks availability. */
 export const buyShares = formAction(buySchema, async (input) => {
   const user = await requireUser('investor')
-  if (!availableProviders().includes(input.provider)) throw new UserError("Bu to'lov usuli mavjud emas")
+  if (!(await enabledProviders()).includes(input.provider)) throw new UserError("Bu to'lov usuli mavjud emas")
   if (!(await rateLimit(`fractional:${user.id}`, 20, 3600))) throw new UserError("Juda ko'p so'rov. Birozdan so'ng urinib ko'ring")
   const [offering] = await getDb().select().from(schema.fractionalOfferings).where(eq(schema.fractionalOfferings.id, input.offeringId)).limit(1)
   if (!offering || offering.status !== 'open') throw new UserError('Taklif yopilgan yoki topilmadi')

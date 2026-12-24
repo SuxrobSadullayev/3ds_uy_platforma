@@ -14,8 +14,8 @@ import { createPayment } from '@/lib/services/payments'
 import { getSettings } from '@/lib/services/settings'
 import { uuid } from '@/lib/validation/common'
 import { enabledProviders } from '@/server/payments/providers'
-import { cancelCompetingDeals, cancelDealTx, dealNumber, generateDealAct } from './service'
-import { canDo, dealRole, OPEN_DEAL_STATUSES, RESERVING_DEAL_STATUSES } from './state'
+import { cancelCompetingDeals, cancelDealTx, dealNumber, generateDealAct, propertyBlocker } from './service'
+import { canDo, dealRole, OPEN_DEAL_STATUSES } from './state'
 
 /** Buyer starts a purchase of an active sale listing. Amount and commission are read from the DB, never from the client. */
 export const startDeal = action(z.object({ propertyId: uuid }), async ({ propertyId }) => {
@@ -32,12 +32,8 @@ export const startDeal = action(z.object({ propertyId: uuid }), async ({ propert
       .where(and(eq(schema.deals.propertyId, propertyId), eq(schema.deals.buyerId, user.id), inArray(schema.deals.status, [...OPEN_DEAL_STATUSES])))
       .limit(1)
     if (open) return { id: open.id, created: false }
-    const [reserved] = await tx
-      .select({ id: schema.deals.id })
-      .from(schema.deals)
-      .where(and(eq(schema.deals.propertyId, propertyId), inArray(schema.deals.status, [...RESERVING_DEAL_STATUSES])))
-      .limit(1)
-    if (reserved) throw new UserError('Bu mulk boshqa xaridor bilan bitim jarayonida')
+    const blocked = await propertyBlocker(tx, propertyId)
+    if (blocked) throw new UserError(blocked)
     const [assignment] = await tx
       .select({ realtorId: schema.realtorAssignments.realtorId })
       .from(schema.realtorAssignments)
@@ -84,14 +80,9 @@ export const payDealEscrow = action(
     if (!deal) throw new UserError('Bitim topilmadi')
     const role = dealRole(deal, user.id, false)
     if (!role || !canDo('payEscrow', deal.status, role)) throw new UserError("Bu bosqichda to'lov qilib bo'lmaydi")
-    const [property] = await db.select({ status: schema.properties.status }).from(schema.properties).where(eq(schema.properties.id, deal.propertyId)).limit(1)
-    if (property?.status !== 'active') throw new UserError('Mulk endi sotuvda emas')
-    const [reserved] = await db
-      .select({ id: schema.deals.id })
-      .from(schema.deals)
-      .where(and(eq(schema.deals.propertyId, deal.propertyId), ne(schema.deals.id, deal.id), inArray(schema.deals.status, [...RESERVING_DEAL_STATUSES])))
-      .limit(1)
-    if (reserved) throw new UserError('Bu mulk boshqa xaridor bilan bitim jarayonida')
+    // Early check for a clear message; fulfillment re-checks under lock when the money arrives.
+    const blocked = await db.transaction((tx) => propertyBlocker(tx, deal.propertyId, deal.id))
+    if (blocked) throw new UserError(blocked)
     // Void earlier unfinished attempts so at most one escrow payment can complete (gateways reject voided ones).
     await db
       .update(schema.payments)
@@ -134,6 +125,8 @@ export const confirmHandover = action(z.object({ dealId: uuid }), async ({ dealI
     if (!deal) throw new UserError('Bitim topilmadi')
     const role = dealRole(deal, user.id, false)
     if (!role || !canDo('confirmHandover', deal.status, role)) throw new UserError("Bu bosqichda bitimni yakunlab bo'lmaydi")
+    const blocked = await propertyBlocker(tx, deal.propertyId, deal.id)
+    if (blocked) throw new UserError(blocked)
     const now = new Date()
     await tx.update(schema.deals).set({ status: 'completed', completedAt: now }).where(eq(schema.deals.id, deal.id))
     await tx.update(schema.properties).set({ status: 'sold' }).where(eq(schema.properties.id, deal.propertyId))

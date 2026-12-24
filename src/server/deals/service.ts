@@ -4,7 +4,7 @@ import { schema, type Tx } from '@/lib/db'
 import { audit } from '@/lib/audit'
 import { notify } from '@/lib/services/notify'
 import { generateDocument, loadDocParty, toDocProperty, type DocumentRow } from '@/server/documents/service'
-import { OPEN_DEAL_STATUSES } from './state'
+import { OPEN_DEAL_STATUSES, RESERVING_DEAL_STATUSES } from './state'
 
 type Deal = typeof schema.deals.$inferSelect
 type Payment = typeof schema.payments.$inferSelect
@@ -167,12 +167,55 @@ export async function cancelDealTx(tx: Tx, deal: Deal, actorId: string | null, r
   return { refundRequired }
 }
 
+/** Live Rent-to-Own agreements keep the property reserved for the tenant. */
+const LIVE_R2O = ['active', 'extended'] as const
+
+/**
+ * Why a property cannot take a new buyer commitment (escrow, signature, handover, R2O), or null.
+ * Locks the property row, so callers in one transaction see a stable answer.
+ * `exceptDealId` is the deal asking, which must not block itself.
+ */
+export async function propertyBlocker(tx: Tx, propertyId: string, exceptDealId?: string): Promise<string | null> {
+  const [property] = await tx
+    .select({ status: schema.properties.status })
+    .from(schema.properties)
+    .where(eq(schema.properties.id, propertyId))
+    .for('update')
+    .limit(1)
+  if (!property || property.status !== 'active') return 'Mulk endi sotuvda emas'
+  const [deal] = await tx
+    .select({ id: schema.deals.id })
+    .from(schema.deals)
+    .where(
+      and(
+        eq(schema.deals.propertyId, propertyId),
+        inArray(schema.deals.status, [...RESERVING_DEAL_STATUSES]),
+        exceptDealId ? ne(schema.deals.id, exceptDealId) : undefined,
+      ),
+    )
+    .limit(1)
+  if (deal) return 'Bu mulk boshqa xaridor bilan bitim jarayonida'
+  const [r2o] = await tx
+    .select({ id: schema.r2oAgreements.id })
+    .from(schema.r2oAgreements)
+    .where(and(eq(schema.r2oAgreements.propertyId, propertyId), inArray(schema.r2oAgreements.status, [...LIVE_R2O])))
+    .limit(1)
+  if (r2o) return "Bu mulk Rent-to-Own shartnomasi bo'yicha band"
+  return null
+}
+
 /** Other open deals on a property that has just been sold are cancelled (with refunds flagged). */
-export async function cancelCompetingDeals(tx: Tx, propertyId: string, keepDealId: string): Promise<void> {
+export async function cancelCompetingDeals(tx: Tx, propertyId: string, keepDealId?: string): Promise<void> {
   const others = await tx
     .select()
     .from(schema.deals)
-    .where(and(eq(schema.deals.propertyId, propertyId), ne(schema.deals.id, keepDealId), inArray(schema.deals.status, [...OPEN_DEAL_STATUSES])))
+    .where(
+      and(
+        eq(schema.deals.propertyId, propertyId),
+        keepDealId ? ne(schema.deals.id, keepDealId) : undefined,
+        inArray(schema.deals.status, [...OPEN_DEAL_STATUSES]),
+      ),
+    )
     .for('update')
   for (const d of others) await cancelDealTx(tx, d, null, 'Mulk boshqa xaridorga sotildi')
 }

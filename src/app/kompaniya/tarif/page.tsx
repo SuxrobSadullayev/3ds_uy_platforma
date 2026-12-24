@@ -1,3 +1,4 @@
+import { enabledProviders } from '@/server/payments/providers'
 import { Check } from 'lucide-react'
 import { PlanCard } from '@/components/company/plan-card'
 import { PremiumForm, SubscriptionForm } from '@/components/company/plan-forms'
@@ -6,7 +7,6 @@ import { Card, CardBody, CardHeader, PageHeader } from '@/components/ui/card'
 import { effectivePlan, hasActivePeriod, PLAN_IDS, PLANS } from '@/lib/company/plans'
 import { fmt, formatDate, formatMoney } from '@/lib/format'
 import { getLocale, getT } from '@/lib/i18n/server'
-import { availableProviders } from '@/lib/services/payments'
 import { getSettings } from '@/lib/services/settings'
 import { getCompanyPage } from '@/server/company/context'
 import { countOccupiedSlots, listPremiumCandidates } from '@/server/company/queries'
@@ -17,7 +17,7 @@ export default async function CompanyPlanPage() {
   const { user, org, orgState } = await getCompanyPage()
   const [t, locale, settings, candidates] = await Promise.all([getT(), getLocale(), getSettings(), listPremiumCandidates(user.id)])
   const p = t.company.plan
-  const providers = availableProviders()
+  const providers = await enabledProviders()
   const canPay = orgState === 'active' && org !== null
   const used = org ? await countOccupiedSlots(org.id) : 0
   const active = org ? hasActivePeriod(org.planUntil) : false

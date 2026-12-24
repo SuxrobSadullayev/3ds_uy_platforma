@@ -1,5 +1,6 @@
 'use server'
 
+import { cancelCompetingDeals } from '@/server/deals/service'
 import { and, eq, inArray, ne } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -242,7 +243,10 @@ export const finalizeAuction = formAction(z.object({ id: uuid }), async ({ id })
         },
       })
       protocolId = doc.id
-      if (a.propertyId) await tx.update(properties).set({ status: 'sold' }).where(eq(properties.id, a.propertyId))
+      if (a.propertyId) {
+        await tx.update(properties).set({ status: 'sold' }).where(eq(properties.id, a.propertyId))
+        await cancelCompetingDeals(tx, a.propertyId)
+      }
       pending.push({
         userIds: [a.winnerId],
         input: {

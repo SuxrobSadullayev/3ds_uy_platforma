@@ -1,3 +1,4 @@
+import { enabledProviders } from '@/server/payments/providers'
 import { ArrowLeft, Box, ExternalLink, FileText, Rotate3d } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -14,7 +15,6 @@ import { getCurrentUser } from '@/lib/auth/session'
 import { fmt, formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/format'
 import type { Dictionary } from '@/lib/i18n/dictionaries'
 import { getLocale, getT } from '@/lib/i18n/server'
-import { availableProviders } from '@/lib/services/payments'
 import { publicMediaUrl } from '@/lib/services/storage'
 import { uuid } from '@/lib/validation/common'
 import {
@@ -251,7 +251,7 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 /** Registration / deposit state of the current viewer. */
-function Participation({ a, user, viewer, t }: { a: Auction; user: SessionUser | null; viewer: ViewerState | null; t: Dictionary }) {
+async function Participation({ a, user, viewer, t }: { a: Auction; user: SessionUser | null; viewer: ViewerState | null; t: Dictionary }) {
   const open = a.status === 'scheduled' || a.status === 'live'
   const r = t.auction.register
   let body: ReactNode = null
@@ -287,7 +287,7 @@ function Participation({ a, user, viewer, t }: { a: Auction; user: SessionUser |
       </>
     )
   } else {
-    const providers = availableProviders()
+    const providers = await enabledProviders()
     body =
       providers.length === 0 ? (
         <p className="text-sm text-muted">{r.noProviders}</p>

@@ -40,6 +40,8 @@ export function newStorageKey(prefix: 'media' | 'kyc' | 'chat' | 'docs', mime: s
 export function validateUpload(kind: UploadKind, mime: string, size: number): string | null {
   const rule = UPLOAD_RULES[kind]
   if (!(rule.mime as readonly string[]).includes(mime)) return "Fayl turi qo'llab-quvvatlanmaydi"
+  // SVG can carry scripts; only the local driver serves it with a sandbox CSP, S3/CDN URLs cannot.
+  if (mime === 'image/svg+xml' && env().STORAGE_DRIVER === 's3') return 'SVG rejalarni PNG yoki JPEG formatida yuklang'
   if (size <= 0) return "Fayl bo'sh"
   if (size > rule.maxBytes) return `Fayl hajmi ${Math.round(rule.maxBytes / 1024 / 1024)} MB dan oshmasin`
   return null

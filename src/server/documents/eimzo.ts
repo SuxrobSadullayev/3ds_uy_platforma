@@ -71,3 +71,28 @@ export async function verifyAttachedPkcs7(pkcs7Base64: string, expectedContent: 
   const cert = signer.certificate?.[0]
   return { ok: true, subjectName: cert?.subjectName ?? '', serialNumber: cert?.serialNumber ?? '' }
 }
+
+const nameTokens = (s: string): string[] =>
+  s
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f\u02bb\u02bc'`’‘]/g, '')
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .filter((t) => t.length > 1)
+
+/** CN (or the whole subject) of an X.500 subject string such as "CN=ALIYEV VALI,O=...,1.2.860.3.16.1.2=...". */
+function commonName(subject: string): string {
+  const m = /(?:^|,)\s*CN=([^,]+)/i.exec(subject)
+  return m?.[1] ?? subject
+}
+
+/**
+ * The certificate must belong to the account holder: every word of the first two words of the
+ * account name (surname + given name) must appear in the certificate's CN.
+ * shortcut: name match, not PINFL — KYC stores a passport number only; switch to PINFL once KYC collects it.
+ */
+export function certificateMatchesName(subjectName: string, fullName: string): boolean {
+  const cn = new Set(nameTokens(commonName(subjectName)))
+  const wanted = nameTokens(fullName).slice(0, 2)
+  return wanted.length > 0 && wanted.every((t) => cn.has(t))
+}

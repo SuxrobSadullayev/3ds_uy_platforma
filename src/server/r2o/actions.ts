@@ -1,5 +1,7 @@
 'use server'
 
+import { cancelCompetingDeals, propertyBlocker } from '@/server/deals/service'
+import { enabledProviders } from '@/server/payments/providers'
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -20,7 +22,7 @@ import {
   R2O_MAX_TOTAL_MONTHS,
 } from '@/lib/r2o/schedule'
 import { notify } from '@/lib/services/notify'
-import { availableProviders, createPayment } from '@/lib/services/payments'
+import { createPayment } from '@/lib/services/payments'
 import { rateLimit } from '@/lib/rate-limit'
 import { intInput, uuid } from '@/lib/validation/common'
 import { generateDocument, loadDocParty, toDocProperty } from '@/server/documents/service'
@@ -117,6 +119,8 @@ export const approveAgreement = formAction(approveSchema, async (input) => {
       .where(and(eq(r2oAgreements.propertyId, a.propertyId), inArray(r2oAgreements.status, [...LIVE])))
       .limit(1)
     if (busy) throw new UserError("Bu mulk bo'yicha boshqa faol shartnoma mavjud")
+    const blocked = await propertyBlocker(tx, a.propertyId)
+    if (blocked) throw new UserError(blocked)
     const [property] = await tx.select().from(properties).where(eq(properties.id, a.propertyId)).limit(1)
     if (!property) throw new UserError('Mulk topilmadi')
 
@@ -232,8 +236,11 @@ export const completePurchase = action(z.object({ id: uuid }), async ({ id }) =>
       .from(r2oInstallments)
       .where(and(eq(r2oInstallments.agreementId, a.id), eq(r2oInstallments.status, 'paid')))
     const buyout = buyoutAfter(a.lockedPrice, a.monthlyPayment, a.equityPercent, paid)
+    const [current] = await tx.select({ status: properties.status }).from(properties).where(eq(properties.id, a.propertyId)).for('update').limit(1)
+    if (current?.status !== 'active') throw new UserError('Mulk endi sotuvda emas')
     const [property] = await tx.update(properties).set({ status: 'sold' }).where(eq(properties.id, a.propertyId)).returning()
     if (!property) throw new UserError('Mulk topilmadi')
+    await cancelCompetingDeals(tx, a.propertyId)
     await tx.update(r2oAgreements).set({ status: 'purchased' }).where(eq(r2oAgreements.id, a.id))
     const [seller, tenant] = await Promise.all([loadDocParty(tx, a.sellerId), loadDocParty(tx, a.tenantId)])
     await generateDocument(tx, {
@@ -284,7 +291,7 @@ const paySchema = z.object({ agreementId: uuid, provider: z.enum(schema.paymentP
 /** Tenant pays the earliest unpaid instalment; the amount always comes from the DB. */
 export const payInstallment = formAction(paySchema, async (input) => {
   const user = await requireUser()
-  if (!availableProviders().includes(input.provider)) throw new UserError("Tanlangan to'lov tizimi mavjud emas")
+  if (!(await enabledProviders()).includes(input.provider)) throw new UserError("Tanlangan to'lov tizimi mavjud emas")
   if (!(await rateLimit(`r2o-pay:${user.id}`, 20, 3600))) throw new UserError("Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring")
   const db = getDb()
   const [a] = await db

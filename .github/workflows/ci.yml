@@ -46,6 +46,8 @@ jobs:
       - run: npm run build
       - name: Seed demo data
         run: SEED_DEMO=true SEED_DEMO_PASSWORD=Demo12345! npx tsx scripts/seed.ts
+      - name: Integration tests (rolled back, need demo seed)
+        run: INTEGRATION_DATABASE_URL=$DATABASE_URL npx vitest run tests/integration
       - name: E2E smoke tests
         run: |
           npx playwright install --with-deps chromium

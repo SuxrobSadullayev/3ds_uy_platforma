@@ -2,8 +2,9 @@ import 'server-only'
 import { and, eq, sql } from 'drizzle-orm'
 import { schema, type Tx } from '@/lib/db'
 import type { Payment } from '@/lib/services/payments'
+import { PLANS } from '@/lib/company/plans'
 import { notify } from '@/lib/services/notify'
-import { flagRefundForAdmin, onDealEscrowFunded } from '@/server/deals/service'
+import { flagRefundForAdmin, onDealEscrowFunded, propertyBlocker } from '@/server/deals/service'
 
 
 /** Business effect of a confirmed payment. Runs inside the payment's transaction. */
@@ -17,10 +18,23 @@ export async function fulfillPayment(tx: Tx, p: Payment): Promise<void> {
         .where(eq(schema.auctions.id, p.referenceId))
         .limit(1)
       const open = auction?.status === 'scheduled' || auction?.status === 'live'
-      await tx
+      const [updated] = await tx
         .update(schema.auctionParticipants)
         .set({ depositStatus: open ? 'paid' : 'refunded' })
-        .where(and(eq(schema.auctionParticipants.auctionId, p.referenceId), eq(schema.auctionParticipants.userId, p.userId)))
+        .where(
+          and(
+            eq(schema.auctionParticipants.auctionId, p.referenceId),
+            eq(schema.auctionParticipants.userId, p.userId),
+            eq(schema.auctionParticipants.depositStatus, 'pending'),
+          ),
+        )
+        .returning({ userId: schema.auctionParticipants.userId })
+      if (!updated) {
+        // Deposit already settled (second checkout paid): keep the money traceable for a manual refund.
+        await flagRefundForAdmin(tx, p, "auktsion garovi allaqachon to'langan", null)
+        return
+      }
+      if (!open) await flagRefundForAdmin(tx, p, "to'lov auktsion yopilgandan keyin keldi", null)
       await notify(
         [p.userId],
         open
@@ -31,6 +45,18 @@ export async function fulfillPayment(tx: Tx, p: Payment): Promise<void> {
       return
     }
     case 'r2o_installment': {
+      const [live] = await tx
+        .select({ status: schema.r2oAgreements.status })
+        .from(schema.r2oInstallments)
+        .innerJoin(schema.r2oAgreements, eq(schema.r2oInstallments.agreementId, schema.r2oAgreements.id))
+        .where(eq(schema.r2oInstallments.id, p.referenceId))
+        .for('update', { of: schema.r2oAgreements })
+        .limit(1)
+      if (live?.status !== 'active' && live?.status !== 'extended') {
+        // Agreement was cancelled while the tenant was at checkout: the money goes back.
+        await flagRefundForAdmin(tx, p, 'R2O shartnomasi faol emas', null)
+        return
+      }
       // Only an unpaid installment can be settled; a second payment for the same installment goes to admin refund.
       const [paid] = await tx
         .update(schema.r2oInstallments)
@@ -41,6 +67,7 @@ export async function fulfillPayment(tx: Tx, p: Payment): Promise<void> {
         await flagRefundForAdmin(tx, p, "R2O to'lovi allaqachon to'langan bo'lib chiqdi", null)
         return
       }
+
       const [agreement] = await tx
         .select({ sellerId: schema.r2oAgreements.sellerId })
         .from(schema.r2oAgreements)
@@ -56,6 +83,13 @@ export async function fulfillPayment(tx: Tx, p: Payment): Promise<void> {
       return
     }
     case 'deal_escrow': {
+      // Two buyers can reach checkout at the same time; only one escrow may reserve the property.
+      const [target] = await tx.select({ propertyId: schema.deals.propertyId }).from(schema.deals).where(eq(schema.deals.id, p.referenceId)).limit(1)
+      const blocked = target ? await propertyBlocker(tx, target.propertyId, p.referenceId) : 'Bitim topilmadi'
+      if (blocked) {
+        await flagRefundForAdmin(tx, p, `escrow qabul qilinmadi: ${blocked}`, null)
+        return
+      }
       const [deal] = await tx
         .update(schema.deals)
         .set({ status: 'escrow_funded' })
@@ -71,6 +105,12 @@ export async function fulfillPayment(tx: Tx, p: Payment): Promise<void> {
       return
     }
     case 'subscription': {
+      const [org] = await tx.select({ plan: schema.organizations.plan }).from(schema.organizations).where(eq(schema.organizations.id, p.referenceId)).for('update').limit(1)
+      // A concurrent plan switch can leave a cheaper checkout open; never extend a plan for less than its price.
+      if (!org || p.amount < PLANS[org.plan].monthlyPrice) {
+        await flagRefundForAdmin(tx, p, "obuna summasi joriy tarif narxiga mos emas", null)
+        return
+      }
       await tx
         .update(schema.organizations)
         .set({ planUntil: sql`greatest(coalesce(${schema.organizations.planUntil}, now()), now()) + interval '30 days'` })

@@ -1,3 +1,4 @@
+import { outer } from '@/lib/db/sql'
 import 'server-only'
 import { and, count, desc, eq, gt, gte, ilike, inArray, isNotNull, like, lt, or, sql, type AnyColumn } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
@@ -185,8 +186,8 @@ export async function listOrganizations(f: OrgFilters) {
     f.type ? eq(organizations.type, f.type) : undefined,
     f.status ? eq(organizations.status, f.status) : undefined,
   )
-  const members = sql<number>`(select count(*)::int from ${users} where ${users.organizationId} = ${organizations.id})`
-  const activeListings = sql<number>`(select count(*)::int from ${properties} where ${properties.organizationId} = ${organizations.id} and ${properties.status} = 'active')`
+  const members = sql<number>`(select count(*)::int from ${users} where ${users.organizationId} = ${outer(organizations.id)})`
+  const activeListings = sql<number>`(select count(*)::int from ${properties} where ${properties.organizationId} = ${outer(organizations.id)} and ${properties.status} = 'active')`
   const [rows, [total]] = await Promise.all([
     db
       .select({

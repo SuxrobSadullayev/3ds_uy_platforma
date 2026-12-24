@@ -1,3 +1,4 @@
+import { enabledProviders } from '@/server/payments/providers'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { BuySharesForm } from '@/components/investor/buy-shares-form'
@@ -8,7 +9,6 @@ import { Table, Td, Th } from '@/components/ui/table'
 import { requirePageUser } from '@/lib/auth/rbac'
 import { fmt, formatMoney, formatNumber } from '@/lib/format'
 import { getLocale, getT } from '@/lib/i18n/server'
-import { availableProviders } from '@/lib/services/payments'
 import { myShares, openOfferings } from '@/server/investor/queries'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +19,7 @@ export default async function FractionalPage() {
   const user = await requirePageUser('investor')
   const [t, locale, offerings, mine] = await Promise.all([getT(), getLocale(), openOfferings(), myShares(user.id)])
   const f = t.investor.fractional
-  const providers = availableProviders()
+  const providers = await enabledProviders()
   return (
     <>
       <PageHeader

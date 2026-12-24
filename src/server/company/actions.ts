@@ -1,5 +1,6 @@
 'use server'
 
+import { enabledProviders } from '@/server/payments/providers'
 import { and, asc, eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
@@ -12,7 +13,7 @@ import { canOccupySlot, decideSubscription, effectivePlan, PLAN_IDS, PLANS } fro
 import { getDb, schema, type Tx } from '@/lib/db'
 import { formatDate } from '@/lib/format'
 import { notify } from '@/lib/services/notify'
-import { availableProviders, createPayment } from '@/lib/services/payments'
+import { createPayment } from '@/lib/services/payments'
 import { getSettings } from '@/lib/services/settings'
 import { deleteObject } from '@/lib/services/storage'
 import { lockOwnedProperty, occupiedSlots, requireActiveCompany } from './context'
@@ -204,8 +205,8 @@ export const saveAnnotations = action(z.object({ mediaId: id, annotations: annot
 
 const provider = z.enum(['payme', 'click', 'uzum', 'manual'])
 
-function assertProvider(p: z.infer<typeof provider>): void {
-  if (!availableProviders().includes(p)) throw new UserError("Tanlangan to'lov usuli hozircha mavjud emas")
+async function assertProvider(p: z.infer<typeof provider>): Promise<void> {
+  if (!(await enabledProviders()).includes(p)) throw new UserError("Tanlangan to'lov usuli hozircha mavjud emas")
 }
 
 /**
@@ -214,7 +215,7 @@ function assertProvider(p: z.infer<typeof provider>): void {
  */
 export const buySubscription = formAction(z.object({ plan: z.enum(PLAN_IDS), provider }), async ({ plan, provider: prov }) => {
   const { user, org: current } = await requireActiveCompany()
-  assertProvider(prov)
+  await assertProvider(prov)
   const amount = await getDb().transaction(async (tx) => {
     const [org] = await tx.select().from(schema.organizations).where(eq(schema.organizations.id, current.id)).for('update').limit(1)
     if (!org) throw new UserError('Kompaniya topilmadi')
@@ -239,7 +240,7 @@ export const buySubscription = formAction(z.object({ plan: z.enum(PLAN_IDS), pro
 /** 30 days of premium placement (home page / top of catalog) for one active listing. */
 export const buyPremium = formAction(z.object({ propertyId: id, provider }), async ({ propertyId, provider: prov }) => {
   const { user } = await requireActiveCompany()
-  assertProvider(prov)
+  await assertProvider(prov)
   const [p] = await getDb()
     .select({ id: schema.properties.id, status: schema.properties.status })
     .from(schema.properties)

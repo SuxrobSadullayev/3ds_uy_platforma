@@ -1,5 +1,6 @@
 'use server'
 
+import { reverseRefundedPayment } from '@/server/payments/reverse'
 import { randomInt } from 'node:crypto'
 import { and, eq, gt, ne, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
@@ -410,6 +411,9 @@ export const refundPayment = formAction(z.object({ paymentId: uuid, note }), asy
     const [p] = await tx.select().from(payments).where(eq(payments.id, input.paymentId)).for('update').limit(1)
     if (!p) throw new UserError("To'lov topilmadi")
     if (p.status !== 'paid') throw new UserError("Faqat to'langan to'lovni qaytarilgan deb belgilash mumkin")
+    if (!(await reverseRefundedPayment(tx, p, 'Administrator'))) {
+      throw new UserError("Bu to'lovning oqibatini avtomatik bekor qilib bo'lmaydi (bitim imzolangan, garov g'olibniki yoki ulushlar sotilgan)")
+    }
     await tx.update(payments).set({ status: 'refunded' }).where(eq(payments.id, p.id))
     await audit(
       { actorId: admin.id, action: 'payment.refund', entityType: 'payment', entityId: p.id, metadata: { amount: p.amount, purpose: p.purpose, provider: p.provider, note: input.note } },

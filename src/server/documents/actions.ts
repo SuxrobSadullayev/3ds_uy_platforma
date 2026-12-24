@@ -15,7 +15,7 @@ import { rateLimit } from '@/lib/rate-limit'
 import { uuid } from '@/lib/validation/common'
 import { onDealDocumentSigned } from '@/server/deals/service'
 import { documentAccess, type DocumentRow } from './service'
-import { verifyAttachedPkcs7 } from './eimzo'
+import { certificateMatchesName, verifyAttachedPkcs7 } from './eimzo'
 
 type Signer = { id: string }
 
@@ -84,6 +84,9 @@ export const signWithEimzo = action(z.object({ documentId: uuid, pkcs7: z.string
   const cleaned = pkcs7.replace(/\s+/g, '')
   const v = await verifyAttachedPkcs7(cleaned, doc0.sha256, ip)
   if (!v.ok) throw new UserError(EIMZO_ERRORS[v.reason])
+  const [holder] = await getDb().select({ fullName: schema.users.fullName, kycStatus: schema.users.kycStatus }).from(schema.users).where(eq(schema.users.id, user.id)).limit(1)
+  if (holder?.kycStatus !== 'verified') throw new UserError("E-IMZO bilan imzolash uchun avval shaxsingizni tasdiqlang (KYC)")
+  if (!certificateMatchesName(v.subjectName, holder.fullName)) throw new UserError("E-IMZO sertifikati egasi akkaunt egasiga mos emas")
   const doc = await getDb().transaction((tx) =>
     recordSignature(tx, documentId, user, 'eimzo', (d) => {
       // Body cannot change (no update path), but guard against a race with a regenerated document anyway.

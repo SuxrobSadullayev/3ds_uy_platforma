@@ -1,3 +1,4 @@
+import { outer } from '@/lib/db/sql'
 import 'server-only'
 import { and, asc, desc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import type { SessionUser } from '@/lib/auth/session'
@@ -25,7 +26,7 @@ export async function r2oListings(limit = 24) {
       monthly: properties.r2oMonthlyPayment,
       minMonths: properties.r2oMinMonths,
       priceLockUntil: properties.r2oPriceLockUntil,
-      cover: sql<string | null>`(select m.storage_key from ${propertyMedia} m where m.property_id = ${properties.id} and m.kind = 'image' order by m.sort_order limit 1)`,
+      cover: sql<string | null>`(select m.storage_key from ${propertyMedia} m where m.property_id = ${outer(properties.id)} and m.kind = 'image' order by m.sort_order limit 1)`,
     })
     .from(properties)
     .where(and(eq(properties.status, 'active'), eq(properties.r2oEnabled, true), isNotNull(properties.r2oMonthlyPayment), sql`not ${busy}`))
