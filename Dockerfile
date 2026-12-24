@@ -15,6 +15,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN DATABASE_URL=postgres://build:build@localhost:5432/build \
     AUTH_SECRET=build-time-placeholder-secret-not-used-at-runtime \
     npm run build
+# Self-contained migrate/seed bundles for hosts that run them from the runtime image (Railway pre-deploy).
+RUN npx esbuild scripts/migrate.ts scripts/seed.ts --bundle --platform=node --target=node22 --format=esm \
+    --outdir=ops --out-extension:.js=.mjs --external:@node-rs/argon2 --external:pg-native --log-level=warning \
+    "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
 
 # ---------- migrator: applies DB migrations + ensures the super admin, then exits
 FROM deps AS migrator
@@ -33,6 +37,9 @@ RUN addgroup -S app && adduser -S app -G app && mkdir -p /app/uploads && chown a
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build --chown=app:app /app/public ./public
+COPY --from=build --chown=app:app /app/drizzle ./drizzle
+COPY --from=build --chown=app:app /app/ops ./ops
+COPY --from=build --chown=app:app /app/scripts/start.sh ./ops/start.sh
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

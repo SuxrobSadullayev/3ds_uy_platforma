@@ -94,3 +94,18 @@ read-replica tavsiya etiladi.
 - [ ] `/shartlar` va `/maxfiylik` matnlari yurist tomonidan tekshirildi
 - [ ] Backup'dan tiklash bir marta sinab ko'rildi
 - [ ] Penetration test o'tkazildi (TZ 6.2 bo'yicha har 6 oyda)
+
+## Railway (PaaS) orqali
+
+Image o'sha `Dockerfile` dan yig'iladi (oxirgi bosqich — `runner`). Railway servis sozlamalari:
+
+| Sozlama | Qiymat |
+|---|---|
+| Pre-deploy command | `node ops/migrate.mjs && node ops/seed.mjs` |
+| Custom start command | `sh ops/start.sh` |
+| Healthcheck path | `/api/health` |
+| Volume | `/app/uploads` (fayllar saqlanishi uchun) |
+
+O'zgaruvchilar: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `AUTH_SECRET`, `CRON_SECRET`, `INTERNAL_CRON=true`
+(alohida cron servisi o'rniga ilova o'zi har daqiqada `/api/cron` ni chaqiradi), `APP_URL=https://<domen>`,
+`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `RAILWAY_RUN_UID=0` (volume'ga yozish uchun).
