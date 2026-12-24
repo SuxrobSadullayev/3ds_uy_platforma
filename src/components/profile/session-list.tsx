@@ -39,7 +39,7 @@ export function SessionList({ sessions }: { sessions: SessionView[] }) {
                   {x.current ? <Badge tone="success">{s.current}</Badge> : null}
                 </p>
                 <p className="text-muted">
-                  {s.ip}: {x.ip ?? s.unknown} · {s.started}: <time dateTime={x.createdAt}>{formatDateTime(x.createdAt, locale)}</time>
+                  {s.ip}: {x.ip ?? s.unknown} · {s.started}: <time dateTime={x.createdAt} suppressHydrationWarning>{formatDateTime(x.createdAt, locale)}</time>
                 </p>
               </div>
             </div>

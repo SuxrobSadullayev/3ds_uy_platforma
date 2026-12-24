@@ -1,7 +1,7 @@
 // Owned by the realtor module. ru/en must have the same shape.
 const messages = {
   cabinet: 'Rieltor kabineti',
-  nav: { dashboard: 'Boshqaruv paneli', clients: 'Mijozlar', calendar: 'Taqvim', listings: "E'lonlar", commission: 'Komissiya', reports: 'Hisobot' },
+  nav: { dashboard: 'Boshqaruv paneli', clients: 'Mijozlar', calendar: 'Taqvim', listings: "E'lonlar", deals: 'Bitimlar', commission: 'Komissiya', reports: 'Hisobot' },
   dashboard: {
     title: 'Boshqaruv paneli',
     subtitle: 'Mijozlar, rejalar va daromad bir joyda',

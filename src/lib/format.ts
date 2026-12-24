@@ -1,6 +1,5 @@
 export type Locale = 'uz' | 'ru' | 'en'
 
-const intlLocale: Record<Locale, string> = { uz: 'uz-Latn-UZ', ru: 'ru-RU', en: 'en-US' }
 const currencyWord: Record<Locale, string> = { uz: "so'm", ru: 'сум', en: 'UZS' }
 
 /** 1250000000 -> "1 250 000 000 so'm" */
@@ -29,20 +28,29 @@ export function formatNumber(n: number, maxFractionDigits = 1): string {
   return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: maxFractionDigits }).format(n).replace(/\u00a0/g, ' ')
 }
 
-export function formatDate(d: Date | string, locale: Locale = 'uz'): string {
-  return new Intl.DateTimeFormat(intlLocale[locale], { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Tashkent' }).format(new Date(d))
+// Fixed dd.mm.yyyy / HH:mm in Tashkent time: Intl's uz-Latn output differs between Node and browsers (hydration mismatch).
+const tashkentParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Tashkent',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+function parts(d: Date | string): Record<string, string> {
+  return Object.fromEntries(tashkentParts.formatToParts(new Date(d)).map((p) => [p.type, p.value]))
 }
 
-export function formatDateTime(d: Date | string, locale: Locale = 'uz'): string {
-  return new Intl.DateTimeFormat(intlLocale[locale], {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Tashkent',
-  }).format(new Date(d))
+export function formatDate(d: Date | string, _locale: Locale = 'uz'): string {
+  const p = parts(d)
+  return `${p.day}.${p.month}.${p.year}`
+}
+
+export function formatDateTime(d: Date | string, _locale: Locale = 'uz'): string {
+  const p = parts(d)
+  return `${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}`
 }
 
 /** "+998901234567" -> "+998 90 123 45 67" */

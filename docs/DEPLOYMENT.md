@@ -33,7 +33,7 @@ Production'da test to'lov shlyuzi o'chiq turadi. Uni yoqish uchun `ENABLE_TEST_P
 
 Brauzer katta fayllarni (3D model, video) to'g'ridan-to'g'ri S3 ga presigned PUT bilan yuklaydi:
 
-- **CORS**: `AllowedOrigins: [APP_URL]`, `AllowedMethods: [PUT, GET, HEAD]`, `AllowedHeaders: [Content-Type, Content-Length]`.
+- **CORS** (bucket va CDN uchun): `AllowedOrigins: [APP_URL]`, `AllowedMethods: [PUT, GET, HEAD]`, `AllowedHeaders: [Content-Type, Content-Length]`. GET ruxsati bo'lmasa, WebGL 3D model va panoramalarni yuklay olmaydi.
 - **Lifecycle**: yuklangan, lekin tasdiqlanmagan fayllarni tozalash uchun `media/` prefiksida eski versiyalar va tugallanmagan multipart yuklashlarni 1 kunda o'chirish qoidasini qo'ying.
 - `.gltf` fayllar o'z ichiga hamma narsani olgan (embedded) bo'lishi kerak. `.obj` va `.dwg` hozircha qabul qilinmaydi, avval `.glb` ga konvertatsiya qiling.
 

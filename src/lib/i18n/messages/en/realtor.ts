@@ -2,7 +2,7 @@ import type uz from '../uz/realtor'
 
 const messages: typeof uz = {
   cabinet: 'Realtor cabinet',
-  nav: { dashboard: 'Dashboard', clients: 'Clients', calendar: 'Calendar', listings: 'Listings', commission: 'Commission', reports: 'Reports' },
+  nav: { dashboard: 'Dashboard', clients: 'Clients', calendar: 'Calendar', listings: 'Listings', deals: 'Deals', commission: 'Commission', reports: 'Reports' },
   dashboard: {
     title: 'Dashboard',
     subtitle: 'Clients, plans and income in one place',

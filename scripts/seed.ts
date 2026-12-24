@@ -165,7 +165,6 @@ async function seedDemo(tx: Tx, password: string, now: Date): Promise<void> {
   const prop = new Map<number, { id: string; seed: PropertySeed }>()
   for (const s of seeds) {
     const owner = ownerOf[s.owner]
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip seed-only fields before insert
     const { key, owner: _owner, images, ...cols } = s
     const [row] = await tx
       .insert(schema.properties)

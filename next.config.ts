@@ -6,7 +6,8 @@ const isDev = process.env.NODE_ENV !== 'production'
 // scripts allow inline only for Next's bootstrap and the theme script.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  // wasm-unsafe-eval: Draco-compressed .glb decoding
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",

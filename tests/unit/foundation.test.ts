@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { base32Decode, base32Encode, generateTotpSecret, totpAt, verifyTotp } from '@/lib/auth/totp'
 import { decrypt, encrypt, sign, unsign } from '@/lib/crypto'
-import { fmt, formatMoney, formatMoneyShort, formatPhone } from '@/lib/format'
+import { fmt, formatDate, formatDateTime, formatMoney, formatMoneyShort, formatPhone } from '@/lib/format'
 import { moneyInput, password, uzPhone } from '@/lib/validation/common'
 import { sniffMatches, validateUpload } from '@/lib/services/storage'
 
@@ -52,6 +52,10 @@ describe('format', () => {
     expect(formatMoney(1250000000)).toBe("1 250 000 000 so'm")
     expect(formatMoneyShort(1250000000)).toBe("1,25 mlrd so'm")
     expect(formatMoneyShort(850000, 'en')).toBe('850 K UZS')
+  })
+  it('formats dates in Tashkent time, same output everywhere', () => {
+    expect(formatDate('2026-12-31T20:30:00Z')).toBe('01.01.2027')
+    expect(formatDateTime('2026-12-24T04:05:00Z', 'ru')).toBe('24.12.2026 09:05')
   })
   it('formats phones and interpolates', () => {
     expect(formatPhone('+998901234567')).toBe('+998 90 123 45 67')

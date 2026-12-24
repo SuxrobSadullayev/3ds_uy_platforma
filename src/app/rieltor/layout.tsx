@@ -16,6 +16,7 @@ export default async function RealtorLayout({ children }: { children: ReactNode 
           { href: '/rieltor/mijozlar', label: n.clients },
           { href: '/rieltor/taqvim', label: n.calendar },
           { href: '/rieltor/elonlar', label: n.listings },
+          { href: '/bitimlar', label: n.deals },
           { href: '/rieltor/komissiya', label: n.commission },
           { href: '/rieltor/hisobot', label: n.reports },
         ]}

@@ -3,7 +3,7 @@
 import { Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useI18n } from '@/lib/i18n/client'
 import { LocaleSwitch } from './locale-switch'
 
@@ -17,12 +17,13 @@ export function MobileNav({
   logoutAction: () => Promise<void>
 }) {
   const { t } = useI18n()
-  const [open, setOpen] = useState(false)
   const pathname = usePathname()
-  useEffect(() => setOpen(false), [pathname])
+  // Remember where the menu was opened; navigating elsewhere closes it without an effect.
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = openOn === pathname
   return (
     <div className="lg:hidden">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-nav" className="rounded-lg p-2 hover:bg-surface-2" aria-label={t.common.nav.menu}>
+      <button type="button" onClick={() => setOpenOn(open ? null : pathname)} aria-expanded={open} aria-controls="mobile-nav" className="rounded-lg p-2 hover:bg-surface-2" aria-label={t.common.nav.menu}>
         {open ? <X className="size-6" aria-hidden /> : <Menu className="size-6" aria-hidden />}
       </button>
       {open ? (

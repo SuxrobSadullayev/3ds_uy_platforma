@@ -153,7 +153,8 @@ export function ChatThread({ conversationId, meId, initial }: { conversationId: 
                 {m.body ? <p>{m.body}</p> : null}
               </div>
               <p className="flex items-center gap-1 text-[11px] text-muted">
-                <time dateTime={m.createdAt}>{formatDateTime(m.createdAt, locale)}</time>
+                {/* Node and browser ICU format uz dates differently; the ISO value is identical */}
+                <time dateTime={m.createdAt} suppressHydrationWarning>{formatDateTime(m.createdAt, locale)}</time>
                 {mine ? (
                   m.readAt ? (
                     <CheckCheck className="size-3.5 text-brand-600 dark:text-brand-200" aria-label={c.read} />

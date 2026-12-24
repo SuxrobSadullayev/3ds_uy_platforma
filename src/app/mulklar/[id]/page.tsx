@@ -26,7 +26,7 @@ import { isAllowedTourUrl, isUuid } from '@/lib/catalog/pricing'
 import { and, eq } from 'drizzle-orm'
 import { getDb, schema } from '@/lib/db'
 import { env } from '@/lib/env'
-import { fmt, formatDate, formatMoney, formatNumber } from '@/lib/format'
+import { fmt, formatDate, formatMoney, formatNumber, formatPhone } from '@/lib/format'
 import { getLocale, getT } from '@/lib/i18n/server'
 import { recordPropertyView } from '@/server/properties/events'
 import { getPropertyForPage } from '@/server/properties/queries'
@@ -444,7 +444,7 @@ export default async function PropertyPage({ params }: { params: Params }) {
                     </>
                   ) : (
                     <a href={`tel:${seller.phone}`} className="font-medium tabular-nums hover:underline">
-                      {seller.phone}
+                      {formatPhone(seller.phone)}
                     </a>
                   )}
                 </p>

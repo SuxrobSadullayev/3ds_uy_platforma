@@ -15,10 +15,12 @@ const m = schema.propertyMedia
 /** Price after an active discount; must match effectivePrice() in lib/catalog/pricing.ts. */
 const effPrice = sql<number>`(case when ${p.discountPercent} > 0 and ${p.discountPercent} < 100 and (${p.discountUntil} is null or ${p.discountUntil} > now()) then round(${p.price} * (100 - ${p.discountPercent}) / 100.0)::bigint else ${p.price} end)`.mapWith(Number)
 const isFeatured = sql<boolean>`coalesce(${p.featuredUntil} > now(), false)`
-const has3d = sql<boolean>`exists (select 1 from ${m} where ${m.propertyId} = ${p.id} and ${m.kind} = 'model3d')`
-const has360 = sql<boolean>`(${p.tour360Url} is not null or exists (select 1 from ${m} where ${m.propertyId} = ${p.id} and ${m.kind} = 'panorama'))`
-const coverKey = sql<string | null>`(select ${m.storageKey} from ${m} where ${m.propertyId} = ${p.id} and ${m.kind} = 'image' order by ${m.sortOrder}, ${m.createdAt} limit 1)`
-const inAuction = sql<boolean>`exists (select 1 from ${schema.auctions} a where a.property_id = ${p.id} and a.status in ('scheduled', 'live'))`
+// Drizzle drops table prefixes in single-table selects, so correlated subqueries use explicit aliases.
+const outerId = sql.raw('"properties"."id"')
+const has3d = sql<boolean>`exists (select 1 from property_media pm where pm.property_id = ${outerId} and pm.kind = 'model3d')`
+const has360 = sql<boolean>`(${p.tour360Url} is not null or exists (select 1 from property_media pm where pm.property_id = ${outerId} and pm.kind = 'panorama'))`
+const coverKey = sql<string | null>`(select pm.storage_key from property_media pm where pm.property_id = ${outerId} and pm.kind = 'image' order by pm.sort_order, pm.created_at limit 1)`
+const inAuction = sql<boolean>`exists (select 1 from auctions a where a.property_id = ${outerId} and a.status in ('scheduled', 'live'))`
 
 function itemColumns(viewerId: string | null) {
   return {
@@ -49,7 +51,7 @@ function itemColumns(viewerId: string | null) {
     featured: isFeatured,
     inAuction,
     isFavorite: viewerId
-      ? sql<boolean | null>`exists (select 1 from ${schema.favorites} f where f.user_id = ${viewerId} and f.property_id = ${p.id})`
+      ? sql<boolean | null>`exists (select 1 from favorites f where f.user_id = ${viewerId} and f.property_id = ${outerId})`
       : sql<boolean | null>`null`,
   }
 }

@@ -31,10 +31,28 @@ export async function fulfillPayment(tx: Tx, p: Payment): Promise<void> {
       return
     }
     case 'r2o_installment': {
-      await tx
+      // Only an unpaid installment can be settled; a second payment for the same installment goes to admin refund.
+      const [paid] = await tx
         .update(schema.r2oInstallments)
         .set({ status: 'paid', paidAt: new Date() })
-        .where(eq(schema.r2oInstallments.id, p.referenceId))
+        .where(and(eq(schema.r2oInstallments.id, p.referenceId), sql`${schema.r2oInstallments.status} <> 'paid'`))
+        .returning({ agreementId: schema.r2oInstallments.agreementId, seq: schema.r2oInstallments.seq })
+      if (!paid) {
+        await flagRefundForAdmin(tx, p, "R2O to'lovi allaqachon to'langan bo'lib chiqdi", null)
+        return
+      }
+      const [agreement] = await tx
+        .select({ sellerId: schema.r2oAgreements.sellerId })
+        .from(schema.r2oAgreements)
+        .where(eq(schema.r2oAgreements.id, paid.agreementId))
+        .limit(1)
+      if (agreement) {
+        await notify(
+          [agreement.sellerId],
+          { kind: 'r2o', title: "R2O to'lovi qabul qilindi", body: `${paid.seq}-oylik to'lov ijarachi tomonidan to'landi.`, link: `/rent-to-own/${paid.agreementId}` },
+          tx,
+        )
+      }
       return
     }
     case 'deal_escrow': {
